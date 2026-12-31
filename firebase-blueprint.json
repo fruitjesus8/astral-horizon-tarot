@@ -1,0 +1,167 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile, zodiac preference, credit balance, and subscription entitlements.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID matching document path userId." },
+        "displayName": { "type": "string", "description": "User display name from Google profile." },
+        "email": { "type": "string", "description": "User email address from Google profile." },
+        "zodiacSign": {
+          "type": "string",
+          "enum": ["ARIES", "TAURUS", "GEMINI", "CANCER", "LEO", "VIRGO", "LIBRA", "SCORPIO", "SAGITTARIUS", "CAPRICORN", "AQUARIUS", "PISCES"],
+          "description": "Preferred zodiac sign for daily horoscopes."
+        },
+        "subscriptionStatus": {
+          "type": "string",
+          "enum": ["free", "active", "canceled_at_period_end"],
+          "description": "Current membership status."
+        },
+        "subscriptionPlanId": { "type": "string", "description": "Active plan ID (empty or monthly_999)." },
+        "playProductId": { "type": "string", "description": "Optional Google Play product ID." },
+        "playPurchaseToken": { "type": "string", "description": "Optional Google Play purchase token." },
+        "singleCredits": { "type": "integer", "description": "Available $2.99 single reading credits." },
+        "weeklySixSpreadUsed": { "type": "integer", "description": "0 if weekly 6-card subscriber reading is available, 1 if redeemed this cycle." },
+        "weeklyResetEpochMs": { "type": "integer", "description": "Epoch milliseconds when weekly 6-card allowance resets." },
+        "renewalEpochMs": { "type": "integer", "description": "Epoch milliseconds when monthly subscription renews or ends." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "email",
+        "zodiacSign",
+        "subscriptionStatus",
+        "subscriptionPlanId",
+        "singleCredits",
+        "weeklySixSpreadUsed",
+        "weeklyResetEpochMs",
+        "renewalEpochMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TarotReading": {
+      "title": "TarotReading",
+      "description": "Saved tarot spread reading with drawn Rider-Waite cards and synthesized AI summary.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "spreadId": { "type": "string" },
+        "spreadTitle": { "type": "string" },
+        "cardCount": { "type": "integer" },
+        "intention": { "type": "string" },
+        "question": { "type": "string" },
+        "paymentSource": { "type": "string", "enum": ["single_299", "weekly_sub", "credit"] },
+        "drawnCards": { "type": "array" },
+        "summaryHeadline": { "type": "string" },
+        "summaryTheme": { "type": "string" },
+        "summaryInterplay": { "type": "string" },
+        "summaryGuidance": { "type": "string" },
+        "positionInsights": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": [
+        "userId",
+        "spreadId",
+        "spreadTitle",
+        "cardCount",
+        "intention",
+        "paymentSource",
+        "drawnCards",
+        "summaryHeadline",
+        "summaryTheme",
+        "summaryInterplay",
+        "summaryGuidance",
+        "positionInsights",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HoroscopeEntry": {
+      "title": "HoroscopeEntry",
+      "description": "Subscriber daily horoscope reading keyed by dateKey and zodiacSign.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateKey": { "type": "string" },
+        "zodiacSign": { "type": "string" },
+        "moonPhase": { "type": "string" },
+        "headline": { "type": "string" },
+        "overview": { "type": "string" },
+        "loveInsight": { "type": "string" },
+        "careerInsight": { "type": "string" },
+        "wellnessInsight": { "type": "string" },
+        "luckyElement": { "type": "string" },
+        "luckyNumber": { "type": "integer" },
+        "mantra": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": [
+        "userId",
+        "dateKey",
+        "zodiacSign",
+        "moonPhase",
+        "headline",
+        "overview",
+        "loveInsight",
+        "careerInsight",
+        "wellnessInsight",
+        "luckyElement",
+        "luckyNumber",
+        "mantra",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PaymentReceipt": {
+      "title": "PaymentReceipt",
+      "description": "Immutable payment and subscription lifecycle receipt.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "itemType": { "type": "string", "enum": ["single_reading", "monthly_subscription", "subscription_canceled", "subscription_resumed"] },
+        "description": { "type": "string" },
+        "amountCents": { "type": "integer" },
+        "currency": { "type": "string", "enum": ["USD"] },
+        "status": { "type": "string", "enum": ["succeeded", "canceled", "active"] },
+        "paymentMode": { "type": "string", "enum": ["google_play_billing", "play_billing_sandbox"] },
+        "referenceId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": [
+        "userId",
+        "itemType",
+        "description",
+        "amountCents",
+        "currency",
+        "status",
+        "paymentMode",
+        "referenceId",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user profile, zodiac preference, credits, and subscription state."
+    },
+    "/users/{userId}/readings/{readingId}": {
+      "schema": { "$ref": "#/entities/TarotReading" },
+      "description": "Saved tarot readings belonging exclusively to userId."
+    },
+    "/users/{userId}/horoscopes/{horoscopeId}": {
+      "schema": { "$ref": "#/entities/HoroscopeEntry" },
+      "description": "Saved subscriber daily horoscope entries belonging exclusively to userId."
+    },
+    "/users/{userId}/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentReceipt" },
+      "description": "Immutable Google Play Billing live/sandbox payment receipts belonging exclusively to userId."
+    }
+  }
+}

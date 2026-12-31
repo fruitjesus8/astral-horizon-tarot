@@ -1,0 +1,6 @@
+{
+  "name": "Astral Horizon Tarot",
+  "description": "Guided daily tarot spreads, a classic 78-card Rider-Waite deck with mystic animations, AI spread summaries, subscriber daily horoscopes, reading history exports, and Google Play Billing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

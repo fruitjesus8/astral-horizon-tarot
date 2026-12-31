@@ -1,0 +1,228 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidZodiac(sign) {
+      return sign in [
+        'ARIES', 'TAURUS', 'GEMINI', 'CANCER', 'LEO', 'VIRGO',
+        'LIBRA', 'SCORPIO', 'SAGITTARIUS', 'CAPRICORN', 'AQUARIUS', 'PISCES'
+      ];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        data.email is string && data.email.size() <= 200 &&
+        data.zodiacSign is string && isValidZodiac(data.zodiacSign) &&
+        (!('birthDate' in data) || (data.birthDate is string && (data.birthDate == '' || (data.birthDate.size() == 10 && data.birthDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))))) &&
+        data.subscriptionStatus in ['free', 'active', 'canceled_at_period_end'] &&
+        data.subscriptionPlanId is string && data.subscriptionPlanId in ['', 'monthly_999', 'monthly_1499'] &&
+        (!('playProductId' in data) || (data.playProductId is string && data.playProductId.size() <= 128)) &&
+        (!('playPurchaseToken' in data) || (data.playPurchaseToken is string && data.playPurchaseToken.size() <= 512)) &&
+        data.singleCredits is int && data.singleCredits >= 0 && data.singleCredits <= 500 &&
+        data.weeklySixSpreadUsed is int && data.weeklySixSpreadUsed >= 0 && data.weeklySixSpreadUsed <= 1 &&
+        data.weeklyResetEpochMs is int && data.weeklyResetEpochMs >= 0 &&
+        data.renewalEpochMs is int && data.renewalEpochMs >= 0 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTarotReading(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.spreadId is string && data.spreadId.size() >= 1 && data.spreadId.size() <= 64 &&
+        data.spreadTitle is string && data.spreadTitle.size() >= 1 && data.spreadTitle.size() <= 80 &&
+        data.cardCount is int && data.cardCount >= 1 && data.cardCount <= 6 &&
+        data.intention is string && data.intention.size() >= 1 && data.intention.size() <= 80 &&
+        (!('question' in data) || (data.question is string && data.question.size() <= 400)) &&
+        data.paymentSource in ['ad_unlock_1', 'ad_unlock_2', 'single_199', 'single_299', 'single_349', 'single_499', 'single_699', 'single_paid', 'weekly_sub', 'credit'] &&
+        data.drawnCards is list && data.drawnCards.size() >= 1 && data.drawnCards.size() <= 6 &&
+        data.summaryHeadline is string && data.summaryHeadline.size() <= 200 &&
+        data.summaryTheme is string && data.summaryTheme.size() <= 2500 &&
+        data.summaryInterplay is string && data.summaryInterplay.size() <= 2500 &&
+        data.summaryGuidance is string && data.summaryGuidance.size() <= 2000 &&
+        data.positionInsights is list && data.positionInsights.size() <= 6 &&
+        (data.positionInsights.size() == 0 || data.positionInsights[0] is string) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidHoroscopeEntry(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.dateKey is string && data.dateKey.size() == 10 &&
+        data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+        data.zodiacSign is string && isValidZodiac(data.zodiacSign) &&
+        data.moonPhase is string && data.moonPhase.size() >= 1 && data.moonPhase.size() <= 60 &&
+        data.headline is string && data.headline.size() >= 1 && data.headline.size() <= 200 &&
+        data.overview is string && data.overview.size() >= 1 && data.overview.size() <= 2500 &&
+        data.loveInsight is string && data.loveInsight.size() <= 1200 &&
+        data.careerInsight is string && data.careerInsight.size() <= 1200 &&
+        data.wellnessInsight is string && data.wellnessInsight.size() <= 1200 &&
+        data.luckyElement is string && data.luckyElement.size() >= 1 && data.luckyElement.size() <= 40 &&
+        data.luckyNumber is int && data.luckyNumber >= 0 && data.luckyNumber <= 999 &&
+        data.mantra is string && data.mantra.size() <= 350 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPaymentReceipt(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.itemType in ['single_reading', 'monthly_subscription', 'subscription_canceled', 'subscription_resumed'] &&
+        data.description is string && data.description.size() >= 1 && data.description.size() <= 160 &&
+        data.amountCents is int && data.amountCents >= 0 && data.amountCents <= 100000 &&
+        data.currency == 'USD' &&
+        data.status in ['succeeded', 'canceled', 'active'] &&
+        data.paymentMode in ['google_play_billing', 'play_billing_sandbox'] &&
+        data.referenceId is string && data.referenceId.size() >= 1 && data.referenceId.size() <= 128 &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().keys().hasAll([
+          'userId', 'displayName', 'email', 'zodiacSign',
+          'subscriptionStatus', 'subscriptionPlanId',
+          'singleCredits', 'weeklySixSpreadUsed', 'weeklyResetEpochMs', 'renewalEpochMs',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'displayName', 'email', 'zodiacSign', 'birthDate',
+          'subscriptionStatus', 'subscriptionPlanId',
+          'playProductId', 'playPurchaseToken',
+          'singleCredits', 'weeklySixSpreadUsed', 'weeklyResetEpochMs', 'renewalEpochMs',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'email', 'zodiacSign', 'birthDate',
+          'subscriptionStatus', 'subscriptionPlanId',
+          'playProductId', 'playPurchaseToken',
+          'singleCredits', 'weeklySixSpreadUsed', 'weeklyResetEpochMs', 'renewalEpochMs',
+          'updatedAt'
+        ]);
+
+      allow delete: if false;
+
+      match /readings/{readingId} {
+        allow get: if isOwner(userId) && isValidId(readingId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(readingId) &&
+          incoming().keys().hasAll([
+            'userId', 'spreadId', 'spreadTitle', 'cardCount', 'intention',
+            'paymentSource', 'drawnCards', 'summaryHeadline', 'summaryTheme',
+            'summaryInterplay', 'summaryGuidance', 'positionInsights',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'spreadId', 'spreadTitle', 'cardCount', 'intention', 'question',
+            'paymentSource', 'drawnCards', 'summaryHeadline', 'summaryTheme',
+            'summaryInterplay', 'summaryGuidance', 'positionInsights',
+            'createdAt', 'updatedAt'
+          ]) &&
+          isValidTarotReading(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(readingId) &&
+          isValidTarotReading(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'summaryHeadline', 'summaryTheme', 'summaryInterplay',
+            'summaryGuidance', 'positionInsights', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(readingId);
+      }
+
+      match /horoscopes/{horoscopeId} {
+        allow get: if isOwner(userId) && isValidId(horoscopeId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(horoscopeId) &&
+          incoming().keys().hasAll([
+            'userId', 'dateKey', 'zodiacSign', 'moonPhase', 'headline',
+            'overview', 'loveInsight', 'careerInsight', 'wellnessInsight',
+            'luckyElement', 'luckyNumber', 'mantra', 'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'dateKey', 'zodiacSign', 'moonPhase', 'headline',
+            'overview', 'loveInsight', 'careerInsight', 'wellnessInsight',
+            'luckyElement', 'luckyNumber', 'mantra', 'createdAt', 'updatedAt'
+          ]) &&
+          isValidHoroscopeEntry(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+          isValidId(horoscopeId) &&
+          isValidHoroscopeEntry(incoming(), userId) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'moonPhase', 'headline', 'overview', 'loveInsight', 'careerInsight',
+            'wellnessInsight', 'luckyElement', 'luckyNumber', 'mantra', 'updatedAt'
+          ]);
+
+        allow delete: if isOwner(userId) && isValidId(horoscopeId);
+      }
+
+      match /payments/{paymentId} {
+        allow get: if isOwner(userId) && isValidId(paymentId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(paymentId) &&
+          incoming().keys().hasAll([
+            'userId', 'itemType', 'description', 'amountCents', 'currency',
+            'status', 'paymentMode', 'referenceId', 'createdAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'userId', 'itemType', 'description', 'amountCents', 'currency',
+            'status', 'paymentMode', 'referenceId', 'createdAt'
+          ]) &&
+          isValidPaymentReceipt(incoming(), userId);
+
+        allow update, delete: if false;
+      }
+    }
+  }
+}
